@@ -250,6 +250,12 @@ class ResourceSampler:
                     found[instance_id].add(pid)
                 continue
 
+            # A tagged JVM belongs to a Crucible session, even when that
+            # session is not in this single-instance scan. Its cwd is not a
+            # fallback signal for the instance currently being checked.
+            if any(token.startswith(SESSION_MARKER) for token in command.split()):
+                continue
+
             cwd = _proc_cwd(pid)
             if cwd is None:
                 return None
