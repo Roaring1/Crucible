@@ -32,6 +32,36 @@ def test_instance_processes_prefers_exact_session_marker(monkeypatch) -> None:
     assert resources._instance_processes(instances) == [10, 30]
 
 
+def test_instance_scan_skips_other_tagged_jvm_when_cwd_is_unreadable(monkeypatch) -> None:
+    instance = SimpleNamespace(id="a", tmux_session="server-a", path="/srv/a")
+    commands = {
+        10: "java -Dcrucible.session=server-a -Xmx4G",
+        20: "java -Dcrucible.session=gtnh -Xmx12G",
+    }
+    cwd_reads: list[int] = []
+    monkeypatch.setattr(procfs, "_iter_pids", lambda: [10, 20])
+    monkeypatch.setattr(
+        procfs.os,
+        "stat",
+        lambda _path: SimpleNamespace(st_uid=os.getuid()),
+    )
+    monkeypatch.setattr(procfs, "_read_comm", lambda _pid: "java")
+    monkeypatch.setattr(procfs, "_read_cmd", lambda pid: commands[pid])
+
+    def read_cwd(pid: int) -> str | None:
+        cwd_reads.append(pid)
+        return None if pid == 20 else ""
+
+    monkeypatch.setattr(procfs, "_proc_cwd", read_cwd)
+
+    result = procfs.ResourceSampler().find_instances_pids(
+        [instance], owner_uid=os.getuid()
+    )
+
+    assert result == {"a": [10]}
+    assert 20 not in cwd_reads
+
+
 def test_machine_snapshot_aggregates_managed_process_and_system_values(monkeypatch) -> None:
     samples = [
         {101: SimpleNamespace(cpu_pct=120.0, rss_mb=700.0), 202: SimpleNamespace(cpu_pct=40.0, rss_mb=120.0)},
