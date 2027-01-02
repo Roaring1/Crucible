@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Temporary Admission workspace
+
+- Add a lazy Admission page under More for the verified GTNH 2.9.0 / Forge 1.7.10 / 10.13.4.1614 profile.
+- Pin the Temporary Admission v0.2.0-rc.4 JAR and vendored JSON CLI by SHA-256.
+- Add a safe RC2/RC3-to-RC4 update path that closes a verified active window and requires the server/process inventory to be stopped before replacing the JAR.
+- Add Mixin provider, online-mode, native whitelist, state-directory and live PID/cwd runtime readiness gates.
+- Add asynchronous JSON CLI controls, bounded account/duration inputs, fail-closed state handling and an explicit disabled-by-default install flow.
+- Add operator/dependency documentation and manager/UI/lazy-loading regression tests.
+
 ## Unreleased
 
 - Add an opt-in native Qt system tray. Closing the window hides Crucible only when **Keep Crucible running in the system tray when its window closes** is enabled; explicit Quit exits Crucible without stopping tmux-managed Minecraft servers.

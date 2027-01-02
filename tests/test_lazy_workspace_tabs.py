@@ -88,8 +88,8 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
     panel = InstancePanel(manager)
 
     try:
-        assert panel._tabs.count() == 8
-        assert [panel._tabs.tabText(index) for index in range(8)] == [
+        assert panel._tabs.count() == 9
+        assert [panel._tabs.tabText(index) for index in range(9)] == [
             "Console",
             "Mods",
             "Worlds",
@@ -98,6 +98,7 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
             "Config",
             "Players",
             "Notes",
+            "Admission",
         ]
         assert panel._mods is None
         assert panel._world is None
@@ -106,8 +107,10 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
         assert panel._config is None
         assert panel._notes is None
         assert panel._players is None
+        assert panel._admission is None
         assert panel._tabs.widget(6).objectName() == "LazyWorkspacePage"
-        assert set(panel._tab_placeholders) == {1, 2, 3, 4, 5, 6, 7}
+        assert panel._tabs.widget(8).objectName() == "LazyWorkspacePage"
+        assert set(panel._tab_placeholders) == {1, 2, 3, 4, 5, 6, 7, 8}
 
         assert panel._has_mutating_operations() is False
         assert panel._confirm_config_changes() is True
@@ -129,6 +132,7 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
             4: "_info",
             5: "_config",
             7: "_notes",
+            8: "_admission",
         }
         for index, attribute in names.items():
             placeholder = panel._tabs.widget(index)
@@ -140,10 +144,11 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
             assert panel._tabs.currentIndex() == 0
 
         assert set(panel._tab_placeholders) == {6}
-        assert panel._tabs.count() == 8
+        assert panel._tabs.count() == 9
         assert panel._players is None
+        assert panel._admission is not None
         assert panel._tabs.widget(6).objectName() == "LazyWorkspacePage"
-        assert [panel._tabs.tabText(index) for index in range(8)] == [
+        assert [panel._tabs.tabText(index) for index in range(9)] == [
             "Console",
             "Mods",
             "Worlds",
@@ -152,10 +157,12 @@ def test_instance_panel_defers_seven_pages_without_changing_tab_contract(
             "Config",
             "Players",
             "Notes",
+            "Admission",
         ]
         assert not panel._tabs.tabBar().isTabVisible(5)
         assert not panel._tabs.tabBar().isTabVisible(6)
         assert not panel._tabs.tabBar().isTabVisible(7)
+        assert not panel._tabs.tabBar().isTabVisible(8)
 
         # Console owns the live watcher from server selection. Events received
         # before Players is opened are reflected in its first online snapshot.

@@ -16,6 +16,7 @@ _EXPORTS = {
     "BackupTab": ("backup_tab", "BackupTab"),
     "WorldTab": ("world_tab", "WorldTab"),
     "PlayersTab": ("players_tab", "PlayersTab"),
+    "AdmissionTab": ("admission_tab", "AdmissionTab"),
     "SetupTab": ("setup_tab", "SetupTab"),
     "SystemTab": ("system_tab", "SystemTab"),
 }

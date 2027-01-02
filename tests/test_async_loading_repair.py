@@ -13,9 +13,10 @@ def _run_worker(worker):
     worker.moveToThread(thread)
     loop = QEventLoop()
     results = []
-    worker.finished.connect(lambda *args: (results.append(args), loop.quit()))
+    worker.finished.connect(lambda *args: results.append(args))
     worker.finished.connect(worker.deleteLater)
     worker.finished.connect(thread.quit)
+    thread.finished.connect(loop.quit)
     thread.started.connect(worker.run)
     thread.start()
     loop.exec()

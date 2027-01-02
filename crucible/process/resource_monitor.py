@@ -13,6 +13,8 @@ on a timer (e.g. every 2s) and read the cached percentages.
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import time
 from dataclasses import dataclass
 
@@ -81,6 +83,31 @@ def _proc_cwd(pid: int) -> str | None:
         return os.readlink(f"/proc/{pid}/cwd")
     except (FileNotFoundError, ProcessLookupError):
         return ""
+    except PermissionError:
+        # On systems with ptrace restrictions, a normal desktop user may see
+        # /proc/<pid>/comm and cmdline for a root-owned Java service but cannot
+        # read its cwd symlink.  That otherwise makes every all-user server
+        # inventory incomplete (and correctly blocks safe install/stop flows).
+        # Use sudo only for this single read-only readlink operation, with
+        # non-interactive mode and a fixed executable/argument shape.  If the
+        # host does not authorize it, preserve the fail-closed None result.
+        sudo = shutil.which("sudo")
+        if sudo is None:
+            return None
+        try:
+            result = subprocess.run(
+                [sudo, "-n", "/usr/bin/readlink", f"/proc/{int(pid)}/cwd"],
+                capture_output=True,
+                text=True,
+                timeout=1.5,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            return None
+        if result.returncode != 0:
+            return None
+        path = result.stdout.rstrip("\r\n")
+        return path if path.startswith("/") else None
     except OSError:
         return None
 

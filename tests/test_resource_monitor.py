@@ -276,5 +276,70 @@ class FindInstancesPidsTests(unittest.TestCase):
             )
 
 
+class ProcCwdPermissionFallbackTests(unittest.TestCase):
+    def test_permission_denied_uses_noninteractive_read_only_sudo_readlink(self):
+        import subprocess
+
+        from crucible.process import resource_monitor
+
+        completed = subprocess.CompletedProcess(
+            ["sudo", "-n", "/usr/bin/readlink", "/proc/1234/cwd"],
+            0,
+            "/usr/lib/unifi" + chr(10),
+            "",
+        )
+        with (
+            patch("crucible.process.resource_monitor.os.readlink", side_effect=PermissionError("denied")),
+            patch("crucible.process.resource_monitor.shutil.which", return_value="/usr/bin/sudo"),
+            patch("crucible.process.resource_monitor.subprocess.run", return_value=completed) as run,
+        ):
+            self.assertEqual(resource_monitor._proc_cwd(1234), "/usr/lib/unifi")
+        run.assert_called_once_with(
+            ["/usr/bin/sudo", "-n", "/usr/bin/readlink", "/proc/1234/cwd"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            check=False,
+        )
+
+    def test_fleet_inventory_uses_privileged_cwd_to_match_root_owned_java(self):
+        import subprocess
+
+        instance = ServerInstance("/srv/a", "Root-owned Java", tmux_session="root-java")
+        completed = subprocess.CompletedProcess(["readlink"], 0, "/srv/a" + chr(10), "")
+        with (
+            patch("crucible.process.resource_monitor._iter_pids", return_value=[555]),
+            patch("crucible.process.resource_monitor._read_comm", return_value="java"),
+            patch("crucible.process.resource_monitor._read_cmd", return_value="java -jar server.jar"),
+            patch("crucible.process.resource_monitor.os.readlink", side_effect=PermissionError("denied")),
+            patch("crucible.process.resource_monitor.shutil.which", return_value="/usr/bin/sudo"),
+            patch("crucible.process.resource_monitor.subprocess.run", return_value=completed),
+        ):
+            inventory = ResourceSampler().find_instances_pids([instance])
+        self.assertEqual(inventory, {instance.id: [555]})
+
+    def test_permission_denied_without_sudo_remains_unknown(self):
+        from crucible.process import resource_monitor
+
+        with (
+            patch("crucible.process.resource_monitor.os.readlink", side_effect=PermissionError("denied")),
+            patch("crucible.process.resource_monitor.shutil.which", return_value=None),
+        ):
+            self.assertIsNone(resource_monitor._proc_cwd(1234))
+
+    def test_permission_denied_with_failed_sudo_remains_unknown(self):
+        import subprocess
+
+        from crucible.process import resource_monitor
+
+        failed = subprocess.CompletedProcess(["sudo"], 1, "", "a password is required")
+        with (
+            patch("crucible.process.resource_monitor.os.readlink", side_effect=PermissionError("denied")),
+            patch("crucible.process.resource_monitor.shutil.which", return_value="/usr/bin/sudo"),
+            patch("crucible.process.resource_monitor.subprocess.run", return_value=failed),
+        ):
+            self.assertIsNone(resource_monitor._proc_cwd(1234))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -180,6 +180,7 @@ class InstancePanel(QWidget):
             5: "_config",
             6: "_players",
             7: "_notes",
+            8: "_admission",
         }
         self._mods: QWidget | None = None
         self._world: QWidget | None = None
@@ -189,6 +190,7 @@ class InstancePanel(QWidget):
         self._players: QWidget | None = None
         self._player_history_tracker = None
         self._notes: QWidget | None = None
+        self._admission: QWidget | None = None
         self._tps_poll_inflight = False
         self._world_summary_generation = 0
         self._world_summary_threads: list[QThread] = []
@@ -296,6 +298,10 @@ class InstancePanel(QWidget):
             from .tabs import NotesTab
 
             return NotesTab(self._manager)
+        if index == 8:
+            from .tabs import AdmissionTab
+
+            return AdmissionTab()
         raise IndexError(f"Unknown lazy workspace tab index: {index}")
 
     def _connect_players_to_console(self) -> None:
@@ -545,6 +551,8 @@ class InstancePanel(QWidget):
             (4, "Diagnostics"),
             (5, "Config"),
             (6, "Players"),
+            (7, "Notes"),
+            (8, "Admission"),
         ):
             placeholder = QWidget()
             placeholder.setObjectName("LazyWorkspacePage")
@@ -553,16 +561,12 @@ class InstancePanel(QWidget):
             )
             self._tab_placeholders[index] = placeholder
             self._tabs.addTab(placeholder, label)
-        notes_placeholder = QWidget()
-        notes_placeholder.setObjectName("LazyWorkspacePage")
-        notes_placeholder.setAccessibleName("Notes page, created when selected")
-        self._tab_placeholders[7] = notes_placeholder
-        self._tabs.addTab(notes_placeholder, "Notes")
         # Only secondary configuration/reference pages live under More.
         self._more_tab_labels = {
             5: "Config & settings",
             6: "Players",
             7: "Notes",
+            8: "Admission",
         }
         self._more_tab_actions = {}
         self._more_menu = QMenu(self)
@@ -586,7 +590,7 @@ class InstancePanel(QWidget):
             QToolButton.ToolButtonPopupMode.InstantPopup
         )
         self._more_tabs_button.setToolTip(
-            "Config and settings, players, notes, and system information"
+            "Config, players, notes, and temporary admission controls"
         )
         self._more_tabs_button.setStyleSheet(
             f"QToolButton#MoreTabsButton {{ color: {theme.SUBTEXT}; "
@@ -1232,6 +1236,8 @@ class InstancePanel(QWidget):
             self._config.load(inst)
         elif tab is self._world:
             self._world.load(inst)
+        elif tab is self._admission:
+            self._admission.load(inst, status)
         elif tab is self._players:
             # Console receives worker-thread LogWatcher signals first. This
             # synchronous GUI-thread handoff is race-safe: an earlier event is
@@ -1320,6 +1326,8 @@ class InstancePanel(QWidget):
         # Keep the console state label in sync with the panel -- single source of truth.
         # Text communicates lifecycle state; color is only a secondary cue.
         self._console.notify_status(status)
+        if self._admission is not None:
+            self._admission.set_server_status(status)
 
         label_text = {
             "running":      "SERVER ONLINE",
@@ -1959,7 +1967,8 @@ class InstancePanel(QWidget):
         world_busy = self._world is not None and self._world.has_active_operation()
         setup_busy = self._setup is not None and self._setup.has_active_operation()
         mods_busy = self._mods is not None and self._mods.has_active_operation()
-        return tmux_busy or world_busy or setup_busy or mods_busy
+        admission_busy = self._admission is not None and self._admission.busy
+        return tmux_busy or world_busy or setup_busy or mods_busy or admission_busy
 
     def has_active_operations(self) -> bool:
         """True while close/removal could interrupt a mutating operation."""
@@ -1969,6 +1978,8 @@ class InstancePanel(QWidget):
         """Stop worker-owned timers and safely join read-only summary scans."""
         if self._notes is not None:
             self._notes.flush()
+        if self._admission is not None:
+            self._admission.shutdown()
         # World summaries are read-only and should never veto a close event.
         # Invalidate queued results, then join their workers before the panel is
         # destroyed so Qt cannot see a live QThread whose owner was collected.

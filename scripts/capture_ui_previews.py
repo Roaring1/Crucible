@@ -566,6 +566,34 @@ def capture_previews(output: Path) -> list[Path]:
                     "normal Players page; the online-list focus boundary was not captured"
                 )
 
+            # The Admission workspace is deliberately available only for the
+            # verified Forge 1.7.10 profile. Use a synthetic, stopped instance
+            # so the screenshot shows the safe install-first state without
+            # downloading a mod or touching any real server.
+            admission_root = root / "admission-preview-server"
+            (admission_root / "mods").mkdir(parents=True)
+            (admission_root / "server.properties").write_text(
+                "online-mode=true\\nwhite-list=true\\n"
+                "enable-query=false\\nenable-rcon=false\\n",
+                encoding="ISO-8859-1",
+            )
+            admission_instance = manager.add_instance(
+                str(admission_root),
+                "Admission preview",
+                version="2.9.0",
+                minecraft_version="1.7.10",
+                loader="forge",
+                loader_version="10.13.4.1614",
+            )
+            if not panel.load(admission_instance, status_hint="stopped"):
+                raise RuntimeError("Could not select the synthetic Admission preview server")
+            panel._tabs.tabBar().setTabVisible(8, True)
+            panel._tabs.setCurrentIndex(8)
+            QTest.qWait(80)
+            if panel._admission is None or panel._admission._status.text() != "Not installed":
+                raise RuntimeError("Admission preview did not render the safe install-first state")
+            save(selected, "workspace-admission-not-installed.png", 1440, 900)
+
             panel._tabs.setCurrentIndex(2)  # First-use creation mirrors selecting Worlds in the UI.
             QTest.qWait(80)
             world_page = panel._world
