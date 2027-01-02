@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..data.instance_model import ServerInstance
+from ..process.resource_monitor import _proc_cwd
 
 RELEASE_TAG = "v0.2.0-rc.4"
 SUPPORTED_PACK_VERSION = "2.9.0"
@@ -220,7 +221,8 @@ def _runtime_marker_valid(root: Path, server_id: str | None) -> bool:
         )
         if abs(actual_start_ms - jvm_started_at_ms) > 5000:
             return False
-        if Path(os.readlink(proc / "cwd")).resolve() != root:
+        cwd = _proc_cwd(pid)
+        if not cwd or Path(cwd).resolve() != root:
             return False
         args = (proc / "cmdline").read_bytes().split(b"\0")
         if not args or not args[0]:

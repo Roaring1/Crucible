@@ -297,6 +297,8 @@ def test_runtime_marker_requires_live_pid_root_and_all_attestations(server):
         patch.object(manager.os.path, "basename", return_value="java"),
     ):
         assert manager._runtime_marker_valid(root.resolve(), "test-server")
+        with patch.object(manager, "_proc_cwd", return_value=None):
+            assert not manager._runtime_marker_valid(root.resolve(), "test-server")
         assert not manager._runtime_marker_valid(root.resolve(), "wrong-server")
         data["jvm_started_at_ms"] += 60_000
         marker.write_text(json.dumps(data), encoding="utf-8")
