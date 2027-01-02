@@ -20,7 +20,7 @@ def test_capture_ui_previews_writes_expected_pngs(tmp_path):
         env=env,
         capture_output=True,
         text=True,
-        # Capturing 24 real Qt states can exceed 25s on a loaded CI runner,
+        # Capturing 25 real Qt states can exceed 25s on a loaded CI runner,
         # especially under newer Python runtimes. This is a slow QA artifact
         # check, not a latency-sensitive unit test.
         timeout=60,
@@ -39,6 +39,7 @@ def test_capture_ui_previews_writes_expected_pngs(tmp_path):
         "workspace-mod-keyboard-focus.png",
         "workspace-players.png",
         "workspace-players-keyboard-focus.png",
+        "workspace-admission-not-installed.png",
         "workspace-world.png",
         "workspace-world-recovery.png",
         "workspace-world-recovery-compact.png",
@@ -60,4 +61,4 @@ def test_capture_ui_previews_writes_expected_pngs(tmp_path):
         assert data.startswith(b"\x89PNG\r\n\x1a\n"), filename
         assert len(data) > 1_000, filename
 
-    assert "Captured 24 UI previews" in result.stdout
+    assert "Captured 25 UI previews" in result.stdout
