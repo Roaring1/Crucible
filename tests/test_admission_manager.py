@@ -3,10 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import zipfile
-from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -67,7 +66,7 @@ def _proc_start_time_ms(pid: int) -> int:
 
 
 def test_only_exact_verified_profile_is_supported(server):
-    root, instance, _jar, _digest = server
+    _root, instance, _jar, _digest = server
     inspection = manager.inspect_instance(instance)
     assert inspection.supported
     assert inspection.jar_status == "missing"
@@ -95,7 +94,7 @@ def test_only_exact_verified_profile_is_supported(server):
 
 
 def test_install_downloads_pinned_artifact_and_creates_disabled_config(server):
-    root, instance, jar_bytes, digest = server
+    root, instance, jar_bytes, _digest = server
 
     def fake_download(destination: Path):
         destination.write_bytes(jar_bytes)
@@ -166,7 +165,7 @@ def test_known_previous_release_updates_atomically_and_preserves_config(server):
 
 
 def test_existing_mismatched_jar_is_never_overwritten(server):
-    root, instance, jar_bytes, _digest = server
+    root, instance, _jar_bytes, _digest = server
     destination = root / "mods" / manager.JAR_NAME
     destination.write_bytes(b"unexpected replacement")
     before = destination.read_bytes()
@@ -311,9 +310,11 @@ def test_runtime_marker_requires_live_pid_root_and_all_attestations(server):
 def test_vendored_cli_is_checksum_pinned():
     script = manager.cli_script()
     assert script.is_file()
-    with patch.object(manager, "VENDORED_CLI_SHA256", "0" * 64):
-        with pytest.raises(RuntimeError, match="pinned SHA-256"):
-            manager.cli_script()
+    with (
+        patch.object(manager, "VENDORED_CLI_SHA256", "0" * 64),
+        pytest.raises(RuntimeError, match="pinned SHA-256"),
+    ):
+        manager.cli_script()
 
 
 def test_runtime_marker_rejects_dead_pid(server):
@@ -369,13 +370,15 @@ def test_installer_refuses_running_server(server):
     _root, instance, _jar, _digest = server
     from crucible.admission import installer
 
-    with patch.object(installer.TmuxManager, "probe_running", return_value=True):
-        with pytest.raises(RuntimeError, match="tmux session is present"):
-            installer._ensure_stopped(instance)
+    with (
+        patch.object(installer.TmuxManager, "probe_running", return_value=True),
+        pytest.raises(RuntimeError, match="tmux session is present"),
+    ):
+        installer._ensure_stopped(instance)
 
     with (
         patch.object(installer.TmuxManager, "probe_running", return_value=False),
         patch.object(installer.TmuxManager, "_unmanaged_pids", return_value=[12345]),
+        pytest.raises(RuntimeError, match="running outside"),
     ):
-        with pytest.raises(RuntimeError, match="running outside"):
-            installer._ensure_stopped(instance)
+        installer._ensure_stopped(instance)

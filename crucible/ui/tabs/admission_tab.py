@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
+from PyQt6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
 from PyQt6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
@@ -18,13 +18,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ...data.instance_model import ServerInstance
-from .. import theme
 from ...admission.manager import (
     AdmissionInspection,
     cli_script,
     inspect_instance,
 )
+from ...data.instance_model import ServerInstance
+from .. import theme
 
 
 class AdmissionTab(QWidget):
@@ -153,12 +153,12 @@ class AdmissionTab(QWidget):
         if status == "running" and self._page_active:
             self.refresh()
 
-    def showEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def showEvent(self, event) -> None:
         super().showEvent(event)
         self._page_active = True
         self.refresh()
 
-    def hideEvent(self, event) -> None:  # noqa: N802 - Qt API
+    def hideEvent(self, event) -> None:
         self._page_active = False
         self._refresh_timer.stop()
         super().hideEvent(event)
@@ -169,7 +169,7 @@ class AdmissionTab(QWidget):
             return
         try:
             self._inspection = inspect_instance(self._instance)
-        except Exception as exc:  # defensive UI boundary
+        except (OSError, RuntimeError, ValueError, TypeError) as exc:  # defensive UI boundary
             self._inspection = None
             self._message = f"Inspection failed safely: {exc}"
             self._render()
@@ -193,7 +193,7 @@ class AdmissionTab(QWidget):
         root = self._instance.path
         try:
             script = cli_script()
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError) as exc:
             self._state_verified = False
             self._message = f"Admission helper verification failed: {exc}"
             self._render()
@@ -264,7 +264,7 @@ class AdmissionTab(QWidget):
         try:
             payload = json.loads(self._buffer.decode("utf-8", errors="replace"))
             if not isinstance(payload, dict):
-                raise ValueError("the admission helper returned an invalid response")
+                raise TypeError("the admission helper returned an invalid response")
             if exit_code != 0 or payload.get("ok") is not True:
                 raise RuntimeError(str(payload.get("error") or "admission operation failed"))
             if operation in {"disable-after-stop", "install-after-stop"}:

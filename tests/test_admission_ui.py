@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import json
 import os
-from pathlib import Path
-import sys
 from unittest.mock import patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -14,7 +11,6 @@ from PyQt6.QtWidgets import QApplication
 from crucible.admission.manager import AdmissionInspection
 from crucible.data.instance_model import ServerInstance
 from crucible.ui.tabs import admission_tab as admission_ui
-
 
 _APP = None
 

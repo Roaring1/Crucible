@@ -14,11 +14,11 @@ The page is lazy-loaded. It does not start background polling until opened. It r
 
 ## Install or update
 
-- The page downloads the pinned v0.2.0-rc.3 Forge 1.7.10 JAR from the official Temporary Admission GitHub release.
+- The page downloads the pinned v0.2.0-rc.4 Forge 1.7.10 JAR from the official Temporary Admission GitHub release.
 - The downloaded JAR is SHA-256 verified before an atomic replacement.
 - GitHub redirects are restricted to the approved HTTPS GitHub release asset hosts.
 - The exact previous v0.2.0-rc.2 and v0.2.0-rc.3 artifacts are recognized for a safe update to RC4. Unknown or modified JARs are not overwritten.
-- Installation and update are refused if Crucible cannot prove that the managed tmux session is stopped and no matching unmanaged Minecraft JVM is running.
+- Installation and update are refused if Crucible cannot prove that the managed tmux session is stopped and no matching unmanaged Minecraft JVM is running. On Linux hosts where `/proc/<pid>/cwd` is restricted for another user's Java process, Crucible may use `sudo -n /usr/bin/readlink` for that single read-only path lookup; if non-interactive authorization is unavailable, the inventory remains unknown and the operation stays blocked.
 - Installation creates a per-server `listen-server.json` with `enabled:false`, mode 0600. It does not enable the hook automatically.
 - Crucible does not edit `server.properties`, the whitelist, operators, bans, firewall, routing, DNS, proxy settings or world data during installation.
 

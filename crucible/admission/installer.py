@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
             message = set_enabled(instance, args.action == "enable")
         print(json.dumps({"ok": True, "message": message}, separators=(",", ":")))
         return 0
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, TypeError, subprocess.SubprocessError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, separators=(",", ":")))
         return 2
 
